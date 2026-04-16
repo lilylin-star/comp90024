@@ -5,9 +5,11 @@ from mpi4py import MPI
 
 
 def normalize_lang_code(code):
-    """Keep the full language tag as a distinct code."""
+    # clean data
     if not isinstance(code, str):
         return None
+
+    # remove spaces, replace underscores, and make lowercase
     code = code.strip().replace("_", "-").lower()
     if not code:
         return None
@@ -24,7 +26,7 @@ def normalize_lang_code(code):
 
 
 def extract_languages(record):
-    """Extract language codes from possible fields."""
+    # find the language tag in different possible locations
     values = []
 
     for key in ("langs", "language", "lang"):
@@ -58,7 +60,7 @@ def extract_languages(record):
 
 
 def process_file(path, comm):
-    """Process one NDJSON file in parallel."""
+    # get MPI rank and size for parallel processing
     rank = comm.Get_rank()
     size = comm.Get_size()
 
@@ -77,6 +79,7 @@ def process_file(path, comm):
             if not line:
                 continue
 
+            # count it as bad if it fails
             try:
                 record = json.loads(line)
             except json.JSONDecodeError:
@@ -91,6 +94,7 @@ def process_file(path, comm):
             for lang in langs:
                 local_counts[lang] += 1
 
+    # sum up all the stats to rank 0
     total_lines = comm.reduce(local_lines, op=MPI.SUM, root=0)
     bad_json = comm.reduce(local_bad, op=MPI.SUM, root=0)
     missing_lang = comm.reduce(local_missing, op=MPI.SUM, root=0)
@@ -99,6 +103,7 @@ def process_file(path, comm):
     if rank != 0:
         return None, None, None, None
 
+    # rank 0 merges all the dictionaries together
     final_counts = Counter()
     for part in gathered:
         final_counts.update(part)
@@ -107,7 +112,7 @@ def process_file(path, comm):
 
 
 def sort_key(item):
-    """Sort by frequency desc, then code asc."""
+    # sort by frequency
     code, freq = item
     return (-freq, code)
 
@@ -123,6 +128,7 @@ def print_results(title, counts, total_lines, bad_json, missing_lang):
     print("Top 10 languages:")
     print("-" * 70)
 
+    # get the top 10
     for code, freq in sorted(counts.items(), key=sort_key)[:10]:
         print(f"{code:<12} {freq}")
     print()
