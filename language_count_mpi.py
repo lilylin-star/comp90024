@@ -5,7 +5,7 @@ from mpi4py import MPI
 
 
 def normalize_lang_code(code):
-    """Keep the full language tag as a distinct code."""
+    # clean data
     if not isinstance(code, str):
         return None
     code = code.strip().replace("_", "-").lower()
@@ -13,18 +13,12 @@ def normalize_lang_code(code):
         return None
 
     parts = code.split("-")
-    if not parts or not parts[0].isalpha():
-        return None
-
-    for part in parts:
-        if not part or not part.isalnum() or len(part) > 8:
-            return None
 
     return "-".join(parts)
 
 
 def extract_languages(record):
-    """Extract language codes from possible fields."""
+    # Extract language codes
     values = []
 
     for key in ("langs", "language", "lang"):
